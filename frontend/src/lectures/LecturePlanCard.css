@@ -1,0 +1,118 @@
+.plan-card {
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+.plan-header {
+  padding: 20px 22px 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.plan-eyebrow {
+  margin: 0 0 6px;
+  color: var(--accent);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.plan-title {
+  margin: 0 0 8px;
+  font-family: var(--font-serif);
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.plan-summary {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.plan-modules {
+  margin: 0;
+  padding: 8px 0;
+  list-style: none;
+}
+
+.plan-module {
+  display: flex;
+  gap: 14px;
+  padding: 12px 22px;
+}
+
+.plan-module + .plan-module {
+  border-top: 1px dashed var(--border);
+}
+
+.plan-module-number {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.plan-module-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.plan-module-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.plan-module-heading h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.plan-module-minutes {
+  flex: none;
+  color: var(--text-faint);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-module-goal {
+  margin: 2px 0 0;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.plan-module-visuals {
+  margin: 6px 0 0;
+  color: var(--text-faint);
+  font-size: 12.5px;
+}
+
+.plan-footer {
+  padding: 12px 22px;
+  background: var(--surface-sunken);
+  border-top: 1px solid var(--border);
+  color: var(--text-faint);
+  font-size: 12.5px;
+}
+
+@media (max-width: 480px) {
+  .plan-header,
+  .plan-module,
+  .plan-footer {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}

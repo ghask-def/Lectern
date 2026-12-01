@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+supabase
+python-dotenv
+anthropic
+openai
+livekit-agents[cartesia,deepgram,elevenlabs,openai,silero,turn-detector]~=1.8
+livekit-api
+httpx

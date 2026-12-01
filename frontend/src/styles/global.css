@@ -1,0 +1,144 @@
+:root {
+  color-scheme: light;
+  --bg: #f6f4ee;
+  --bg-glow: #ebe5d8;
+  --surface: #fffdf9;
+  --surface-sunken: #f1eee7;
+  --surface-raised: #ffffff;
+  --text: #1c1b19;
+  --text-muted: #67625a;
+  --text-faint: #9b958b;
+  --border: #e3ddd1;
+  --border-strong: #cfc7b8;
+  --accent: #1f5c55;
+  --accent-hover: #174a44;
+  --accent-soft: #e2ece9;
+  --on-accent: #fbfaf6;
+  --danger: #b3261e;
+  --danger-soft: #fbeceb;
+  --danger-border: #f1c9c5;
+  --focus-ring: rgba(31, 92, 85, 0.22);
+  --shadow-sm: 0 1px 2px rgba(28, 27, 25, 0.05);
+  --shadow-md: 0 1px 2px rgba(28, 27, 25, 0.04), 0 8px 24px -8px rgba(28, 27, 25, 0.12);
+  --shadow-lg: 0 2px 4px rgba(28, 27, 25, 0.04), 0 24px 48px -16px rgba(28, 27, 25, 0.18);
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --viz-bg: #fffdf9;
+  --viz-code-bg: #f6f3ec;
+  --viz-node: #f1eee7;
+  --viz-line: #a39c90;
+  --viz-active: #d97a12;
+  --viz-active-soft: #fdebd3;
+  --viz-active-ink: #8a4a05;
+  --viz-visited: #2f8a7e;
+  --viz-visited-soft: #dcefeb;
+  --viz-visited-ink: #1d5a52;
+  --viz-done: #1f5c55;
+  --viz-on-done: #f4fbf9;
+  --viz-highlight: #2f6fd6;
+  --viz-highlight-soft: #e1ebfb;
+  --viz-highlight-ink: #1d4b97;
+  --viz-focus: #c2410c;
+  --viz-on-focus: #fffaf5;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #171614;
+    --bg-glow: #221f1b;
+    --surface: #211f1c;
+    --surface-sunken: #1b1a17;
+    --surface-raised: #34312c;
+    --text: #efebe3;
+    --text-muted: #a9a297;
+    --text-faint: #7a7469;
+    --border: #34302a;
+    --border-strong: #48433b;
+    --accent: #6cc1b5;
+    --accent-hover: #86cfc4;
+    --accent-soft: #1f3431;
+    --on-accent: #0e1b19;
+    --danger: #f2877e;
+    --danger-soft: #3a1d1b;
+    --danger-border: #5c2a26;
+    --focus-ring: rgba(108, 193, 181, 0.25);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -8px rgba(0, 0, 0, 0.5);
+    --shadow-lg: 0 2px 4px rgba(0, 0, 0, 0.3), 0 24px 48px -16px rgba(0, 0, 0, 0.6);
+    --viz-bg: #1c1b18;
+    --viz-code-bg: #171614;
+    --viz-node: #2b2925;
+    --viz-line: #6f695f;
+    --viz-active: #f0a04b;
+    --viz-active-soft: #3d2a14;
+    --viz-active-ink: #f8c58c;
+    --viz-visited: #5fb8ab;
+    --viz-visited-soft: #1d3330;
+    --viz-visited-ink: #9fdcd2;
+    --viz-done: #4fa598;
+    --viz-on-done: #0d1a18;
+    --viz-highlight: #6f9ff0;
+    --viz-highlight-soft: #1c2a42;
+    --viz-highlight-ink: #b3cdf7;
+    --viz-focus: #f08a5d;
+    --viz-on-focus: #1d0f08;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.spinner {
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
