@@ -139,21 +139,6 @@
   box-shadow: var(--shadow-lg);
 }
 
-/* Marks a quick slide the lecturer drew while answering, so it isn't mistaken for the lecture's. */
-.lecture-sketch-badge {
-  position: absolute;
-  z-index: 4;
-  top: 12px;
-  right: 12px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--viz-focus);
-  color: var(--viz-on-focus);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-
 .lecture-stage .viz-stage {
   border-radius: 14px;
 }
@@ -263,31 +248,100 @@
 }
 
 .lecture-footer {
-  display: grid;
-  gap: 12px;
-}
-
-.lecture-caption {
-  min-height: 3em;
-  max-width: 820px;
-  margin: 0 auto;
-  color: var(--text-muted);
-  font-family: var(--font-serif);
-  font-size: 17px;
-  line-height: 1.5;
-  text-align: center;
-}
-
-.lecture-controls {
   display: flex;
   align-items: center;
   gap: 10px;
+  padding-top: 14px;
 }
 
-.lecture-hint {
+.lecture-learner {
   flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.lecture-hand {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    opacity 150ms ease;
+}
+
+.lecture-hand:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.lecture-hand.is-up {
+  border-color: var(--viz-focus);
+  background: var(--surface-raised);
+  color: var(--viz-focus);
+}
+
+.lecture-hand.is-up:hover:not(:disabled) {
+  background: var(--surface-sunken);
+}
+
+.lecture-hand:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.lecture-hand:focus-visible,
+.lecture-ask input:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+/* Shows the mic is live while the hand is up. */
+.lecture-hand-live {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--viz-focus);
+  animation: lecture-live 1.4s ease-in-out infinite;
+}
+
+@keyframes lecture-live {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.lecture-ask {
+  flex: 1;
+  min-width: 0;
+}
+
+.lecture-ask input {
+  width: 100%;
+  padding: 10px 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface-raised);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
+
+.lecture-ask input::placeholder {
   color: var(--text-faint);
-  font-size: 13px;
 }
 
 .lecture-button {
@@ -316,12 +370,6 @@
   box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
-.lecture-button.is-muted {
-  border-color: var(--danger-border);
-  background: var(--danger-soft);
-  color: var(--danger);
-}
-
 .lecture-button-primary {
   border-color: var(--accent);
   background: var(--accent);
@@ -329,7 +377,7 @@
 }
 
 .lecture-leave {
-  margin-left: auto;
+  flex: none;
 }
 
 @media (max-width: 640px) {
@@ -350,19 +398,21 @@
     width: 100%;
   }
 
-  .lecture-caption {
-    font-size: 15px;
+  .lecture-footer {
+    flex-wrap: wrap;
   }
 
-  .lecture-hint {
-    display: none;
+  .lecture-learner {
+    order: -1;
+    flex-basis: 100%;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .lecture-view,
   .lecture-title-card,
-  .lecture-status-dot {
+  .lecture-status-dot,
+  .lecture-hand-live {
     animation: none !important;
   }
 }

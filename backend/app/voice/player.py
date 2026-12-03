@@ -18,6 +18,8 @@ logger = logging.getLogger(__name__)
 RESUME_LEAD = 0.08
 # Even a play cue right before another frame change gets a moment to flip through its frames.
 MIN_PLAY_SECONDS = 1.2
+# How long a stop waits for the narration to report where it was cut off.
+STOP_TIMEOUT = 3.0
 
 
 @dataclass
@@ -30,16 +32,18 @@ class Position:
 
 class Player:
     """Plays the lecture module by module through session.say, firing each visual cue
-    at the moment its words are spoken. Stops quietly when the learner interrupts."""
+    at the moment its words are spoken. Stops when the learner raises their hand."""
 
-    def __init__(self, pipeline: Pipeline, session: AgentSession, room: rtc.Room, on_spoken):
+    def __init__(self, pipeline: Pipeline, session: AgentSession, room: rtc.Room, on_spoken, on_finished):
         self.pipeline = pipeline
         self.session = session
         self.room = room
         self.on_spoken = on_spoken
+        self.on_finished = on_finished
         self.position = Position(0, 0)
         self.status = "preparing"
         self._task: asyncio.Task | None = None
+        self._handle = None
         self._sent_modules: dict[int, dict] = {}
 
     @property
@@ -55,6 +59,24 @@ class Player:
             self._task.cancel()
         self.position = Position(module, char)
         self._task = asyncio.create_task(self._run())
+
+    async def stop(self) -> None:
+        """Stops the narration and waits until where it stopped has been recorded."""
+        if not self.playing:
+            return
+        if self._handle is not None and not self._handle.done():
+            self._handle.interrupt(force=True)
+            try:
+                await asyncio.wait_for(asyncio.shield(self._task), timeout=STOP_TIMEOUT)
+                return
+            except TimeoutError:
+                logger.warning("Narration didn't stop in time, cancelling it")
+        self._task.cancel()
+        try:
+            await self._task
+        except asyncio.CancelledError:
+            pass
+        await self._set_status("paused", self.position.module)
 
     async def _run(self) -> None:
         try:
@@ -74,6 +96,7 @@ class Player:
                 self.position = Position(index + 1, 0)
 
             await self._set_status("finished", len(self.pipeline.runs) - 1)
+            await self.on_finished()
         except asyncio.CancelledError:
             raise
         except Exception as error:
@@ -96,13 +119,12 @@ class Player:
                 await self._set_status("playing", run.index)
             begin = max(start, paragraph.start)
             reached = await self._play_paragraph(run.index, paragraph, segment, begin)
+            self.position = Position(run.index, reached)
             spoken = run.text[begin:reached].strip()
             if spoken:
                 await self.on_spoken(spoken, reached < paragraph.end)
             if reached < paragraph.end:
-                self.position = Position(run.index, reached)
                 return False
-            self.position = Position(run.index, paragraph.end)
         return True
 
     async def _play_paragraph(self, module: int, paragraph: Paragraph, segment: Segment, begin: int) -> int:
@@ -136,7 +158,7 @@ class Player:
         output.on("playback_started", on_started)
         output.on("playback_finished", on_finished)
         try:
-            handle = self.session.say(
+            handle = self._handle = self.session.say(
                 segment.text[local_begin:],
                 audio=segment.frames(offset),
                 allow_interruptions=True,

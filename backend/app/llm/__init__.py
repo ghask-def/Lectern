@@ -8,7 +8,7 @@ from app.llm.errors import LLMError
 
 __all__ = ["Effort", "LLMError", "generate_structured", "generate_text", "stream_text"]
 
-Effort = Literal["low", "medium", "high"]
+Effort = Literal["none", "low", "medium", "high"]
 Schema = TypeVar("Schema", bound=BaseModel)
 
 _PROVIDERS = {"anthropic": anthropic_provider, "openai": openai_provider}

@@ -13,6 +13,9 @@ from app.voice.agent import Lecture
 
 logger = logging.getLogger("lecturer")
 
+# Longest typed question passed on to the lecturer.
+MAX_TYPED_QUESTION = 1000
+
 
 def prewarm(process: JobProcess) -> None:
     process.userdata["vad"] = silero.VAD.load()
@@ -49,13 +52,42 @@ async def entrypoint(ctx: JobContext) -> None:
 
     @ctx.room.on("participant_connected")
     def _catch_up(_: rtc.RemoteParticipant) -> None:
-        task = asyncio.create_task(lecture.player.resend())
+        task = asyncio.create_task(lecture.catch_up())
         catch_up.add(task)
         task.add_done_callback(catch_up.discard)
 
     ctx.add_shutdown_callback(lecture.close)
     await session.start(agent=lecture.agent, room=ctx.room)
+    _listen_for_learner(ctx.room, lecture)
     lecture.start()
+
+
+def _listen_for_learner(room: rtc.Room, lecture: Lecture) -> None:
+    """The learner's buttons, called over the room: raise hand, carry on, and typed questions."""
+
+    async def raise_hand(_: rtc.RpcInvocationData) -> str:
+        await lecture.raise_hand()
+        return "ok"
+
+    async def carry_on(_: rtc.RpcInvocationData) -> str:
+        await lecture.carry_on()
+        return "ok"
+
+    async def ask(data: rtc.RpcInvocationData) -> str:
+        text = data.payload.strip()[:MAX_TYPED_QUESTION]
+        if text:
+            await lecture.ask(text)
+        return "ok"
+
+    async def typing(_: rtc.RpcInvocationData) -> str:
+        lecture.typing()
+        return "ok"
+
+    participant = room.local_participant
+    participant.register_rpc_method("lecture.raise_hand", raise_hand)
+    participant.register_rpc_method("lecture.continue", carry_on)
+    participant.register_rpc_method("lecture.ask", ask)
+    participant.register_rpc_method("lecture.typing", typing)
 
 
 if __name__ == "__main__":

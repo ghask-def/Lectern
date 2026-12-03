@@ -2,17 +2,18 @@ import {
   LiveKitRoom,
   RoomAudioRenderer,
   StartAudio,
+  useLocalParticipant,
   useRoomContext,
-  useTrackToggle,
   useVoiceAssistant,
 } from "@livekit/components-react";
-import { Track } from "livekit-client";
+import { useEffect, useRef, useState } from "react";
 import { sceneAt, useFrameView } from "../visuals/frames.js";
 import Stage from "../visuals/Stage.jsx";
 import { useLectureEvents } from "./useLectureEvents.js";
 import "./LectureView.css";
 
-const CAPTION_LENGTH = 170;
+// How often typing tells the lecturer you're still writing, so it doesn't carry on without you.
+const TYPING_PING_MS = 3000;
 
 export default function LectureView({ plan, session, onLeave }) {
   return (
@@ -35,19 +36,14 @@ export default function LectureView({ plan, session, onLeave }) {
 
 function LectureScreen({ plan }) {
   const room = useRoomContext();
-  const { modules, status, cue } = useLectureEvents();
-  const { state: agentState, agentTranscriptions } = useVoiceAssistant();
-  const microphone = useTrackToggle({ source: Track.Source.Microphone });
+  const { modules, status, cue, handUp } = useLectureEvents();
+  const { state: agentState, agent } = useVoiceAssistant();
 
   const view = useFrameView(modules, cue);
-  // While the lecturer has a sketch up, the header still shows the part being taught.
-  const sketching = view.module === "sketch";
-  const moduleIndex = (sketching ? status.module : view.module) ?? status.module ?? 0;
-  const shown = sketching ? modules.sketch : modules[moduleIndex];
-  const scene = shown && (sketching || view.module === moduleIndex) ? sceneAt(shown.frames, view.frame) : null;
+  const moduleIndex = view.module ?? status.module ?? 0;
+  const shown = modules[moduleIndex];
+  const scene = shown && view.module === moduleIndex ? sceneAt(shown.frames, view.frame) : null;
   const started = Object.keys(modules).length > 0;
-
-  const caption = latestCaption(agentTranscriptions);
 
   return (
     <div className="lecture-screen">
@@ -66,7 +62,6 @@ function LectureScreen({ plan }) {
       <main className="lecture-main">
         {started ? (
           <div className="lecture-stage">
-            {sketching && <span className="lecture-sketch-badge">Sketch</span>}
             {scene ? (
               <Stage scene={scene} marks={view.marks} />
             ) : (
@@ -79,37 +74,92 @@ function LectureScreen({ plan }) {
       </main>
 
       <footer className="lecture-footer">
-        <p className="lecture-caption" aria-live="off">
-          {caption}
-        </p>
-        <div className="lecture-controls">
-          <StartAudio label="Click to turn on sound" className="lecture-button lecture-button-primary" />
-          <button
-            type="button"
-            className={`lecture-button ${microphone.enabled ? "" : "is-muted"}`}
-            onClick={() => microphone.toggle()}
-            aria-pressed={!microphone.enabled}
-          >
-            <MicIcon off={!microphone.enabled} />
-            {microphone.enabled ? "Mic on" : "Mic off"}
-          </button>
-          <span className="lecture-hint">
-            {microphone.enabled ? "Just start talking to ask a question." : "Turn your mic on to ask questions."}
-          </span>
-          <button type="button" className="lecture-button lecture-leave" onClick={() => room.disconnect()}>
-            Leave
-          </button>
-        </div>
+        <StartAudio label="Click to turn on sound" className="lecture-button lecture-button-primary" />
+        <LearnerControls
+          agent={agent}
+          handUp={handUp}
+          finished={status.status === "finished"}
+          answering={agentState === "speaking" || agentState === "thinking"}
+        />
+        <button type="button" className="lecture-button lecture-leave" onClick={() => room.disconnect()}>
+          Leave
+        </button>
       </footer>
     </div>
   );
 }
 
-function latestCaption(transcriptions) {
-  const text = transcriptions?.at(-1)?.text?.trim() ?? "";
-  if (text.length <= CAPTION_LENGTH) return text;
-  const tail = text.slice(-CAPTION_LENGTH);
-  return `…${tail.slice(tail.indexOf(" ") + 1)}`;
+// The hand doubles as the mic switch: while it's down the mic is muted and the lecture plays.
+// Raising it stops the lecture; it stays up until the lecture carries on. Typing a question raises it too.
+function LearnerControls({ agent, handUp, finished, answering }) {
+  const room = useRoomContext();
+  const { isMicrophoneEnabled } = useLocalParticipant();
+  const [question, setQuestion] = useState("");
+  const [waiting, setWaiting] = useState(false);
+  const lastPing = useRef(0);
+
+  useEffect(() => {
+    if (isMicrophoneEnabled !== handUp) room.localParticipant.setMicrophoneEnabled(handUp).catch(() => {});
+  }, [room, handUp, isMicrophoneEnabled]);
+
+  async function call(method, payload = "") {
+    if (!agent) return;
+    setWaiting(true);
+    try {
+      await room.localParticipant.performRpc({ destinationIdentity: agent.identity, method, payload });
+    } catch {
+      // The hand's state comes back from the lecturer, so a failed call just leaves it as it was.
+    } finally {
+      setWaiting(false);
+    }
+  }
+
+  function type(text) {
+    setQuestion(text);
+    if (!handUp || !agent || Date.now() - lastPing.current < TYPING_PING_MS) return;
+    lastPing.current = Date.now();
+    room.localParticipant
+      .performRpc({ destinationIdentity: agent.identity, method: "lecture.typing", payload: "" })
+      .catch(() => {});
+  }
+
+  function send(event) {
+    event.preventDefault();
+    const text = question.trim();
+    if (!text) return;
+    setQuestion("");
+    call("lecture.ask", text);
+  }
+
+  // Continuing mid-answer would cut the lecturer off, and there's nothing to go back to once it's over.
+  const locked = !agent || waiting || (handUp && (answering || finished));
+
+  return (
+    <div className="lecture-learner">
+      <button
+        type="button"
+        className={`lecture-hand ${handUp ? "is-up" : ""}`}
+        onClick={() => call(handUp ? "lecture.continue" : "lecture.raise_hand")}
+        disabled={locked}
+        aria-pressed={handUp}
+      >
+        <HandIcon />
+        {handUp ? (finished ? "Mic live" : "Continue lecture") : "Raise hand"}
+        {handUp && <span className="lecture-hand-live" aria-label="Mic live" />}
+      </button>
+      <form className="lecture-ask" onSubmit={send}>
+        <input
+          type="text"
+          value={question}
+          onChange={(event) => type(event.target.value)}
+          placeholder={handUp ? "Type your question…" : "Type a question to stop and ask…"}
+          aria-label="Ask a question"
+          maxLength={1000}
+          disabled={!agent}
+        />
+      </form>
+    </div>
+  );
 }
 
 function StatusPill({ lectureStatus, agentState }) {
@@ -187,13 +237,12 @@ function Preparing({ plan, failed }) {
   );
 }
 
-function MicIcon({ off }) {
+function HandIcon() {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
       strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="9" y="3" width="6" height="11" rx="3" />
-      <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
-      {off && <path d="M4 4l16 16" />}
+      <path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8" />
+      <path d="M18 8a2 2 0 0 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" />
     </svg>
   );
 }
