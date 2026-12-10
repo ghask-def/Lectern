@@ -23,6 +23,12 @@ def signup(email: str, password: str) -> Session | None:
     return response.session
 
 
+def refresh(refresh_token: str) -> Session:
+    """Trades a refresh token for a new session once the access token has expired."""
+    response = _new_client().auth.refresh_session(refresh_token)
+    return response.session
+
+
 def get_user(access_token: str) -> User | None:
     response = _new_client().auth.get_user(access_token)
     return response.user if response else None

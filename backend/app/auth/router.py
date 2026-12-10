@@ -7,6 +7,7 @@ from app.auth.dependencies import access_token
 from app.auth.schemas import (
     ConfirmationRequiredResponse,
     Credentials,
+    RefreshRequest,
     TokenResponse,
 )
 
@@ -54,6 +55,20 @@ def signup(credentials: Credentials) -> TokenResponse | ConfirmationRequiredResp
         raise _auth_http_error(error, status.HTTP_400_BAD_REQUEST)
     if session is None:
         return ConfirmationRequiredResponse()
+    return _to_token_response(session)
+
+
+@router.post("/refresh")
+def refresh(request: RefreshRequest) -> TokenResponse:
+    try:
+        session = service.refresh(request.refresh_token)
+    except AuthError as error:
+        raise _auth_http_error(error, status.HTTP_401_UNAUTHORIZED)
+    if session is None:
+        raise HTTPException(
+            status.HTTP_401_UNAUTHORIZED,
+            {"code": "invalid_session", "message": "Your session has expired. Log in again."},
+        )
     return _to_token_response(session)
 
 

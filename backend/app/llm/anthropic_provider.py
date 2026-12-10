@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 def _client() -> anthropic.Anthropic:
     if not os.getenv("ANTHROPIC_API_KEY"):
         raise LLMError("ANTHROPIC_API_KEY isn't set in backend/.env.")
-    return anthropic.Anthropic()
+    return anthropic.Anthropic(max_retries=4)
 
 
 def _stream(model: str, system: str, prompt: str, effort: str, **extra) -> Message:

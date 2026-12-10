@@ -14,3 +14,7 @@ class TokenResponse(BaseModel):
 
 class ConfirmationRequiredResponse(BaseModel):
     confirmation_required: bool = True
+
+
+class RefreshRequest(BaseModel):
+    refresh_token: str

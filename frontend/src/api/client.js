@@ -8,6 +8,14 @@ export class ApiError extends Error {
   }
 }
 
+// Set by the app while someone is logged in. Called when a request comes back 401: it renews the
+// session and resolves to the new access token, or null when the user has to log in again.
+let renewSession = null;
+
+export function setSessionRenewer(renewer) {
+  renewSession = renewer;
+}
+
 export function post(path, options) {
   return request("POST", path, options);
 }
@@ -16,7 +24,18 @@ export function get(path, options) {
   return request("GET", path, options);
 }
 
-async function request(method, path, { body, token } = {}) {
+async function request(method, path, options = {}) {
+  try {
+    return await send(method, path, options);
+  } catch (error) {
+    if (error.status !== 401 || !options.token || !renewSession) throw error;
+    const token = await renewSession();
+    if (!token) throw error;
+    return send(method, path, { ...options, token });
+  }
+}
+
+async function send(method, path, { body, token } = {}) {
   const headers = {};
   if (body) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = `Bearer ${token}`;

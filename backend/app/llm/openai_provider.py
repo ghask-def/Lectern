@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 def _client() -> openai.OpenAI:
     if not os.getenv("OPENAI_API_KEY"):
         raise LLMError("OPENAI_API_KEY isn't set in backend/.env.")
-    return openai.OpenAI()
+    return openai.OpenAI(max_retries=4)
 
 
 def _request(method: str, **params) -> Response:
