@@ -1,5 +1,5 @@
 # One image for both the voice worker (LiveKit Cloud) and the API (Railway).
-# The default command runs the worker; Railway overrides it with the uvicorn command in railway.json.
+# It runs the worker unless APP_MODE=api, which Railway sets to serve the API instead.
 FROM python:3.12-slim
 
 ENV PYTHONUNBUFFERED=1 \
@@ -24,4 +24,4 @@ COPY app ./app
 RUN SUPABASE_URL=https://placeholder.supabase.co SUPABASE_ANON_KEY=placeholder FRONTEND_URL=http://localhost \
     python -m app.voice.worker download-files
 
-CMD ["python", "-m", "app.voice.worker", "start"]
+CMD ["sh", "-c", "if [ \"$APP_MODE\" = api ]; then exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}; else exec python -m app.voice.worker start; fi"]
